@@ -40,14 +40,14 @@ export async function POST(req: NextRequest) {
       ? [imageBase64]
       : [];
 
-    const geminiKey = clientApiKey || process.env.GEMINI_API_KEY;
+    const geminiKey = typeof clientApiKey === 'string' ? clientApiKey.trim() : '';
 
     if (images.length > 0) {
       if (!geminiKey) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Gemini API key is missing. Set GEMINI_API_KEY in .env.local (or Vercel Environment Variables) or enter your key in the scanner.',
+            error: 'Please enter your Gemini API key in the scanner to extract menu items.',
           },
           { status: 400 }
         );

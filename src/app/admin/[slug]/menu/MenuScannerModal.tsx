@@ -81,6 +81,7 @@ export function MenuScannerModal({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const dishPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!isOpen) return null;
 
@@ -98,6 +99,12 @@ export function MenuScannerModal({
 
   // Perform AI scan
   const handleStartScan = async (params: { presetId?: string; imageBase64?: string; text?: string }) => {
+    if (params.imageBase64 && !geminiApiKey.trim()) {
+      setShowKeyInput(true);
+      setStatusMessage('Please enter your Gemini API key to extract dishes from the menu photo.');
+      return;
+    }
+
     try {
       setIsScanning(true);
       setStatusMessage(null);
@@ -186,6 +193,44 @@ export function MenuScannerModal({
       prev.map((it) => (it.id === photoPickerItem.id ? { ...it, image_url: url } : it))
     );
     setPhotoPickerItem(null);
+  };
+
+  const handleUploadCustomDishPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !photoPickerItem) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 800;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          handleSelectPhoto(canvas.toDataURL('image/jpeg', 0.82));
+        } else {
+          handleSelectPhoto(rawDataUrl);
+        }
+      };
+      img.onerror = () => handleSelectPhoto(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   // Toggle selection
@@ -344,17 +389,26 @@ export function MenuScannerModal({
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                       Google Gemini 2.5 Flash
                     </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap ${
+                        geminiApiKey.trim()
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                      }`}
+                    >
+                      {geminiApiKey.trim() ? 'Key Added' : 'Key Required'}
+                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowKeyInput(!showKeyInput)}
                     className="text-stone-400 hover:text-amber-400 font-bold transition text-[11px] underline self-start xs:self-auto shrink-0"
                   >
-                    {showKeyInput ? 'Close Settings' : 'Change Key'}
+                    {showKeyInput || !geminiApiKey.trim() ? 'Hide Key' : 'Change Key'}
                   </button>
                 </div>
 
-                {showKeyInput && (
+                {(showKeyInput || !geminiApiKey.trim()) && (
                   <div className="pt-2 border-t border-stone-800/80 space-y-2 text-[11px]">
                     <p className="text-stone-400 leading-relaxed">
                       Google offers a <strong>100% free Gemini API tier</strong> (15 requests/minute, no credit card required) at{' '}
@@ -799,7 +853,7 @@ Spaghetti Aglio e Olio - 320`}
               </button>
             </div>
 
-            {/* Custom Search Query */}
+            {/* Custom Search Query & Own Image Upload */}
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -812,8 +866,24 @@ Spaghetti Aglio e Olio - 320`}
                 type="button"
                 onClick={handleSearchCustomPhoto}
                 className="px-3 py-2 bg-stone-800 hover:bg-stone-750 text-white rounded-xl text-xs font-bold"
+                title="Search online photos"
               >
                 <Search className="w-3.5 h-3.5" />
+              </button>
+              <input
+                ref={dishPhotoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadCustomDishPhoto}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => dishPhotoInputRef.current?.click()}
+                className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Own</span>
               </button>
             </div>
 
