@@ -335,11 +335,91 @@ export const FOOD_PHOTO_LIBRARY: Array<{ keywords: string[]; title: string; urls
     ]
   },
   {
-    keywords: ['gulab jamun', 'rasgulla', 'jalebi', 'sweet', 'halwa'],
+    keywords: ['gulab jamun', 'rasgulla', 'jalebi', 'halwa', 'indian sweet', 'kheer', 'rasmalai'],
     title: 'Warm Indian Sweets',
     urls: [
-      'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1666190094762-2312159a4a93?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  // Steaks, Chops & Roasts
+  {
+    keywords: ['ribeye', 'filet mignon', 'new york strip', 'sirloin', 't-bone', 'porterhouse', 'steak', 'beef steak'],
+    title: 'Grilled Prime Steak',
+    urls: [
+      'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1558030006-450675393462?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['rack of lamb', 'lamb chops', 'lamb', 'pork chop', 'pork chops', 'chop'],
+    title: 'Herb-Crusted Chops & Rack of Lamb',
+    urls: [
+      'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['carpaccio', 'beef carpaccio'],
+    title: 'Beef Carpaccio',
+    urls: [
+      'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  // Seafood
+  {
+    keywords: ['salmon', 'grilled salmon', 'roasted salmon', 'fish', 'grilled fish'],
+    title: 'Grilled Salmon Fillet',
+    urls: [
+      'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['lobster', 'lobster tail', 'crab', 'scallops', 'sea scallops'],
+    title: 'Butter-Poached Lobster & Scallops',
+    urls: [
+      'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['shrimp cocktail', 'shrimp', 'prawns', 'prawn'],
+    title: 'Chilled Shrimp Cocktail',
+    urls: [
+      'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  // Sides & Classic Desserts
+  {
+    keywords: ['mashed potatoes', 'garlic mashed potatoes', 'baked potato'],
+    title: 'Creamy Garlic Mashed Potatoes',
+    urls: [
+      'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['asparagus', 'grilled asparagus', 'creamed spinach'],
+    title: 'Grilled Asparagus & Greens',
+    urls: [
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['stuffed mushrooms', 'sauteed mushrooms'],
+    title: 'Sauteed & Stuffed Mushrooms',
+    urls: [
+      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&auto=format&fit=crop&q=80',
+    ]
+  },
+  {
+    keywords: ['creme brulee', 'crème brûlée', 'custard', 'key lime pie'],
+    title: 'Classic Crème Brûlée & Tart',
+    urls: [
+      'https://images.unsplash.com/photo-1470124182917-cc6e71b22ecc?w=800&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=800&auto=format&fit=crop&q=80',
     ]
   }
 ];
@@ -348,39 +428,137 @@ export const FOOD_PHOTO_LIBRARY: Array<{ keywords: string[]; title: string; urls
 export const DEFAULT_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80';
 
 /**
- * Searches and returns the best matching food photo for any dish name or keywords.
+ * Finds the best curated match and returns whether an explicit keyword match was found.
  */
-export function getFoodPhotoForDish(dishName: string, categoryName?: string): string {
-  const query = `${dishName} ${categoryName || ''}`.toLowerCase();
+export function findBestCuratedFoodPhoto(
+  dishName: string,
+  categoryName?: string
+): { url: string; matched: boolean; score: number } {
+  const dishQuery = dishName.toLowerCase();
+  const fullQuery = `${dishName} ${categoryName || ''}`.toLowerCase();
 
   let bestMatch: { score: number; url: string } = { score: 0, url: DEFAULT_FOOD_IMAGE };
 
   for (const entry of FOOD_PHOTO_LIBRARY) {
     let score = 0;
     for (const kw of entry.keywords) {
-      if (query.includes(kw.toLowerCase())) {
-        score += kw.length * 2;
+      const lowerKw = kw.toLowerCase();
+      // Weight exact dish-name matches much higher than category matches
+      if (dishQuery.includes(lowerKw)) {
+        score += lowerKw.length * 3;
+      } else if (fullQuery.includes(lowerKw)) {
+        score += lowerKw.length;
       }
     }
     if (score > bestMatch.score) {
-      // Pick a random URL from the matched set or first
-      const randomUrl = entry.urls[Math.floor(Math.random() * entry.urls.length)] || entry.urls[0];
-      bestMatch = { score, url: randomUrl };
+      const chosenUrl = entry.urls[0];
+      bestMatch = { score, url: chosenUrl };
     }
   }
 
-  // If no match was found, return default or category-based fallback
-  if (bestMatch.score === 0) {
-    if (categoryName?.toLowerCase().includes('drink') || categoryName?.toLowerCase().includes('beverage')) {
-      return 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&auto=format&fit=crop&q=80';
-    }
-    if (categoryName?.toLowerCase().includes('dessert') || categoryName?.toLowerCase().includes('sweet')) {
-      return 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=800&auto=format&fit=crop&q=80';
-    }
-    return DEFAULT_FOOD_IMAGE;
+  if (bestMatch.score > 0) {
+    return { url: bestMatch.url, matched: true, score: bestMatch.score };
   }
 
-  return bestMatch.url;
+  if (categoryName?.toLowerCase().includes('drink') || categoryName?.toLowerCase().includes('beverage')) {
+    return {
+      url: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&auto=format&fit=crop&q=80',
+      matched: false,
+      score: 0,
+    };
+  }
+  if (categoryName?.toLowerCase().includes('dessert') || categoryName?.toLowerCase().includes('sweet')) {
+    return {
+      url: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=800&auto=format&fit=crop&q=80',
+      matched: false,
+      score: 0,
+    };
+  }
+
+  return { url: DEFAULT_FOOD_IMAGE, matched: false, score: 0 };
+}
+
+/**
+ * Searches and returns the best matching food photo for any dish name or keywords.
+ */
+export function getFoodPhotoForDish(dishName: string, categoryName?: string): string {
+  return findBestCuratedFoodPhoto(dishName, categoryName).url;
+}
+
+/**
+ * Fetches live dish thumbnails from Wikipedia's pageimages API.
+ */
+export async function fetchWikiFoodImages(term: string): Promise<FoodPhotoResult[]> {
+  try {
+    const cleanTerm = term.replace(/[0-9()\-.,]/g, ' ').trim();
+    if (!cleanTerm) return [];
+
+    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&pithumbsize=800&generator=search&gsrsearch=${encodeURIComponent(cleanTerm)}&gsrlimit=4`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'RestaurantQRMenuApp/1.0 (culinary photo finder)' },
+      next: { revalidate: 3600 },
+    });
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    const pages = data.query?.pages || {};
+
+    return Object.values(pages)
+      .filter((p: any) => {
+        const src = p.thumbnail?.source;
+        return (
+          src &&
+          !src.includes('Flag') &&
+          !src.includes('Map') &&
+          !src.includes('Icon') &&
+          !src.toLowerCase().includes('.svg')
+        );
+      })
+      .map((p: any) => ({
+        url: p.thumbnail.source,
+        thumbnail: p.thumbnail.source,
+        title: `${p.title} (Wikipedia)`,
+        source: 'web' as const,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Resolves the most accurate photo for a dish during AI scanning:
+ * uses FOOD_PHOTO_LIBRARY when an explicit keyword match exists,
+ * and falls back to Wikipedia food image search when no curated match is found.
+ */
+export async function resolveDishPhoto(
+  dishName: string,
+  categoryName?: string,
+  imageQuery?: string
+): Promise<string> {
+  const curatedByDish = findBestCuratedFoodPhoto(dishName, categoryName);
+  if (curatedByDish.matched) {
+    return curatedByDish.url;
+  }
+
+  if (imageQuery?.trim()) {
+    const curatedByQuery = findBestCuratedFoodPhoto(imageQuery, categoryName);
+    if (curatedByQuery.matched) {
+      return curatedByQuery.url;
+    }
+  }
+
+  const queriesToTry = [imageQuery?.trim(), dishName.trim()].filter(
+    (q, idx, arr): q is string => Boolean(q) && arr.indexOf(q) === idx
+  );
+
+  for (const q of queriesToTry) {
+    const webResults = await fetchWikiFoodImages(q);
+    if (webResults.length > 0) {
+      return webResults[0].url;
+    }
+  }
+
+  return curatedByDish.url;
 }
 
 /**

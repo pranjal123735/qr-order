@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SAMPLE_MENU_PRESETS, parseMenuTextToItems, inferDietaryType, ScannedMenuItem } from '@/lib/menuScanner';
-import { getFoodPhotoForDish } from '@/lib/foodImageSearch';
+import { getFoodPhotoForDish, resolveDishPhoto } from '@/lib/foodImageSearch';
 
 export async function POST(req: NextRequest) {
   try {
@@ -66,8 +66,9 @@ For each item, return:
 - "price": number (numeric value only, extract the integer or float, omit currency symbols)
 - "description": string (short description or ingredients from the menu, or a delicious 1-sentence culinary description)
 - "is_veg": boolean (true for vegetarian/vegan, false for meat/poultry/fish/egg)
+- "image_query": string (2-4 clean English words describing the exact dish for photo search, e.g. "grilled ribeye steak", "shrimp cocktail", "french onion soup", "butter naan")
 
-Return ONLY valid JSON: [ { "name": "...", "category": "...", "price": 0, "description": "...", "is_veg": true } ]`,
+Return ONLY valid JSON: [ { "name": "...", "category": "...", "price": 0, "description": "...", "is_veg": true, "image_query": "..." } ]`,
           },
         ];
 
@@ -123,16 +124,25 @@ Return ONLY valid JSON: [ { "name": "...", "category": "...", "price": 0, "descr
         if (rawOutput) {
           const parsed = JSON.parse(rawOutput);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            const items: ScannedMenuItem[] = parsed.map((it: any) => ({
-              id: 'scanned-' + Math.random().toString(36).substring(2, 9),
-              name: String(it.name || 'Signature Dish'),
-              category: String(it.category || 'Mains'),
-              price: Number(it.price) || 199,
-              description: String(it.description || ''),
-              is_veg: Boolean(it.is_veg ?? inferDietaryType(it.name)),
-              image_url: getFoodPhotoForDish(it.name, it.category),
-              selected: true,
-            }));
+            const items: ScannedMenuItem[] = await Promise.all(
+              parsed.map(async (it: any) => {
+                const name = String(it.name || 'Signature Dish');
+                const category = String(it.category || 'Mains');
+                const imageQuery = typeof it.image_query === 'string' ? it.image_query : undefined;
+                const image_url = await resolveDishPhoto(name, category, imageQuery);
+
+                return {
+                  id: 'scanned-' + Math.random().toString(36).substring(2, 9),
+                  name,
+                  category,
+                  price: Number(it.price) || 199,
+                  description: String(it.description || ''),
+                  is_veg: Boolean(it.is_veg ?? inferDietaryType(name)),
+                  image_url,
+                  selected: true,
+                };
+              })
+            );
 
             return NextResponse.json({
               success: true,
