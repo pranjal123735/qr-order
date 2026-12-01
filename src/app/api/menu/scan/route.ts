@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SAMPLE_MENU_PRESETS, parseMenuTextToItems, inferDietaryType, ScannedMenuItem } from '@/lib/menuScanner';
 import { getFoodPhotoForDish } from '@/lib/foodImageSearch';
-import { GEMINI_API_KEY } from '@/lib/geminiConfig';
 
 export async function POST(req: NextRequest) {
   try {
@@ -41,14 +40,14 @@ export async function POST(req: NextRequest) {
       ? [imageBase64]
       : [];
 
-    const geminiKey = clientApiKey || GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+    const geminiKey = clientApiKey || process.env.GEMINI_API_KEY;
 
     if (images.length > 0) {
       if (!geminiKey) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Gemini API key is missing. Set GEMINI_API_KEY in src/lib/geminiConfig.ts or enter your key in the scanner.',
+            error: 'Gemini API key is missing. Set GEMINI_API_KEY in .env.local (or Vercel Environment Variables) or enter your key in the scanner.',
           },
           { status: 400 }
         );
