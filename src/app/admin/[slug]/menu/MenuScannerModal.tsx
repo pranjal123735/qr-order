@@ -59,8 +59,6 @@ export function MenuScannerModal({
       const saved = localStorage.getItem('gemini_api_key');
       if (saved) {
         setGeminiApiKey(saved);
-      } else {
-        setGeminiApiKey('AIzaSyB5Aw4K_sngyOqU2vFFNvnECoFhbaLy5xM');
       }
     }
   }, []);
@@ -121,7 +119,7 @@ export function MenuScannerModal({
           imageBase64: params.imageBase64,
           rawText: params.text,
           currency: (!restaurant.currency || restaurant.currency === '$') ? '₹' : restaurant.currency,
-          clientApiKey: (geminiApiKey || 'AIzaSyB5Aw4K_sngyOqU2vFFNvnECoFhbaLy5xM').trim(),
+          clientApiKey: geminiApiKey.trim() || undefined,
         }),
       });
 

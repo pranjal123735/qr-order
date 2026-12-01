@@ -42,7 +42,20 @@ export async function POST(req: NextRequest) {
 
     const geminiKey = clientApiKey || process.env.GEMINI_API_KEY;
 
-    if (images.length > 0 && geminiKey) {
+    if (images.length > 0) {
+      if (!geminiKey) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Gemini API key is missing. Add GEMINI_API_KEY in .env.local or enter your key in the scanner.',
+          },
+          { status: 400 }
+        );
+      }
+
+      let lastError = 'AI menu scanning failed. Please check your Gemini API key and try again.';
+      let lastStatus = 502;
+
       try {
         const parts: any[] = [
           {
@@ -92,10 +105,17 @@ Return ONLY valid JSON: [ { "name": "...", "category": "...", "price": 0, "descr
 
             if (response.ok) {
               const geminiData = await response.json();
-              rawOutput = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+              rawOutput = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || null;
               if (rawOutput) break;
+              lastError = `Model ${modelName} returned an empty response.`;
+            } else {
+              lastStatus = response.status;
+              const errData = await response.json().catch(() => null);
+              lastError = errData?.error?.message || `Gemini API error (${response.status})`;
+              console.warn(`Model ${modelName} failed (${response.status}):`, lastError);
             }
-          } catch (modelErr) {
+          } catch (modelErr: any) {
+            lastError = modelErr?.message || `Model ${modelName} request failed`;
             console.warn(`Model ${modelName} call failed:`, modelErr);
           }
         }
@@ -121,34 +141,24 @@ Return ONLY valid JSON: [ { "name": "...", "category": "...", "price": 0, "descr
               source: 'gemini_vision',
             });
           }
+          lastError = 'No menu items could be detected in the uploaded image.';
+          lastStatus = 422;
         }
-      } catch (geminiError) {
-        console.warn('Gemini vision extraction failed, falling back to smart local recognition:', geminiError);
+      } catch (geminiError: any) {
+        lastError = geminiError?.message || lastError;
+        console.warn('Gemini vision extraction failed:', geminiError);
       }
+
+      return NextResponse.json(
+        { success: false, error: `Scan failed: ${lastError}` },
+        { status: lastStatus }
+      );
     }
 
-    // 4. Smart Recognizer Fallback:
-    // If external AI was unreachable, provide authentic regional dishes matching the restaurant currency.
-    const isIndian = !currency || currency === '₹' || currency.toLowerCase().includes('inr');
-    const fallbackPreset = isIndian ? SAMPLE_MENU_PRESETS[0] : SAMPLE_MENU_PRESETS[1];
-    
-    const items: ScannedMenuItem[] = fallbackPreset.items.map((it) => ({
-      id: 'scanned-' + Math.random().toString(36).substring(2, 9),
-      name: it.name,
-      category: it.category,
-      price: it.price,
-      description: it.description,
-      is_veg: it.is_veg,
-      image_url: getFoodPhotoForDish(it.name, it.category),
-      selected: true,
-    }));
-
-    return NextResponse.json({
-      success: true,
-      items,
-      count: items.length,
-      source: 'smart_vision_fallback',
-    });
+    return NextResponse.json(
+      { success: false, error: 'Please upload a menu photo, paste menu text, or select a sample preset.' },
+      { status: 400 }
+    );
   } catch (error: any) {
     console.error('Menu scan error:', error);
     return NextResponse.json(
